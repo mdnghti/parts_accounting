@@ -25,6 +25,7 @@ pyinstaller \
     --clean \
     --add-data "db/schema.sql:db" \
     --add-data "resources/fonts:resources/fonts" \
+    --add-data "resources/car_images:resources/car_images" \
     main.py
 
 echo "============================================="

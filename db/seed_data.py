@@ -83,13 +83,38 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
         (brand_map["Ford"], "Mondeo V", 2014, 2022),
         (brand_map["Ford"], "Kuga II", 2012, 2019),
     ]
+    import re
+    from db.connection import get_resource_dir
+    img_dir = get_resource_dir() / "resources" / "car_images"
+
+    def _get_image(name: str) -> bytes | None:
+        slug = re.sub(r"[^a-zA-Z0-9]+", "_", name).strip("_").lower()
+        img_file = img_dir / f"{slug}.jpg"
+        if img_file.exists():
+            try:
+                return img_file.read_bytes()
+            except Exception:
+                return None
+        return None
+
+    full_models = [
+        (b_id, name, y_f, y_t, _get_image(name))
+        for (b_id, name, y_f, y_t) in models
+    ]
+
     cur.executemany(
         """
-        INSERT OR IGNORE INTO car_models (brand_id, name, year_from, year_to)
-        VALUES (?, ?, ?, ?)
+        INSERT OR IGNORE INTO car_models (brand_id, name, year_from, year_to, image_data)
+        VALUES (?, ?, ?, ?, ?)
         """,
-        models,
+        full_models,
     )
+    for m in full_models:
+        if m[4]:
+            cur.execute(
+                "UPDATE car_models SET image_data = ? WHERE name = ? AND image_data IS NULL",
+                (m[4], m[1]),
+            )
 
     # 5. Постачальники
     suppliers = [

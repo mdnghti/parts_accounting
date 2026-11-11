@@ -1,5 +1,6 @@
 from typing import Optional
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -586,7 +587,7 @@ class MainWindow(QMainWindow):
         b_btns.addWidget(self.del_brand_btn)
         brand_box.addLayout(b_btns)
 
-        # Права колонка: Моделі
+        # Середня колонка: Моделі
         model_box = QVBoxLayout()
         model_box.addWidget(QLabel("<b>Моделі автомобілів:</b>"))
         self.model_table = QTableView()
@@ -594,6 +595,8 @@ class MainWindow(QMainWindow):
         self.model_table.setModel(self.model_model)
         self.model_table.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
         self.model_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self.model_table.doubleClicked.connect(self._edit_model)
+        self.model_table.selectionModel().selectionChanged.connect(self._on_model_selected)
         model_box.addWidget(self.model_table)
 
         m_btns = QHBoxLayout()
@@ -608,8 +611,21 @@ class MainWindow(QMainWindow):
         m_btns.addWidget(self.del_model_btn)
         model_box.addLayout(m_btns)
 
-        layout.addLayout(brand_box, stretch=1)
-        layout.addLayout(model_box, stretch=2)
+        # Права колонка: Фото моделі
+        preview_box = QVBoxLayout()
+        preview_box.addWidget(QLabel("<b>Фото автомобіля:</b>"))
+        self.model_img_preview = QLabel("Оберіть модель")
+        self.model_img_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.model_img_preview.setStyleSheet(
+            "border: 1px solid #ccc; border-radius: 6px; background-color: #f8f9fa; color: #888;"
+        )
+        self.model_img_preview.setMinimumSize(220, 160)
+        preview_box.addWidget(self.model_img_preview)
+        preview_box.addStretch()
+
+        layout.addLayout(brand_box, stretch=2)
+        layout.addLayout(model_box, stretch=3)
+        layout.addLayout(preview_box, stretch=2)
 
         self.catalog_tabs.addTab(widget, "Марки та моделі авто")
 
@@ -617,6 +633,7 @@ class MainWindow(QMainWindow):
         brands = get_brands()
         self.brand_model.set_brands(brands)
         self.model_model.set_models(get_models())
+        self._on_model_selected()
 
         # Оновлюємо фільтр марок на вкладці складу
         current_b_id = self.parts_brand_filter.currentData()
@@ -638,6 +655,28 @@ class MainWindow(QMainWindow):
                 self.model_model.set_models(get_models(brand_id=brand.id))
         else:
             self.model_model.set_models(get_models())
+        self._on_model_selected()
+
+    def _on_model_selected(self) -> None:
+        idx = self.model_table.selectionModel().selectedRows()
+        if not idx:
+            self.model_img_preview.setPixmap(QPixmap())
+            self.model_img_preview.setText("Оберіть модель")
+            return
+        model = self.model_model.get_model_at(idx[0].row())
+        if model and model.image_data:
+            pix = QPixmap()
+            if pix.loadFromData(model.image_data):
+                self.model_img_preview.setPixmap(
+                    pix.scaled(
+                        240, 180,
+                        Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation,
+                    )
+                )
+                return
+        self.model_img_preview.setPixmap(QPixmap())
+        self.model_img_preview.setText("Фото відсутнє")
 
     def _add_brand(self) -> None:
         dlg = BrandDialog(self)

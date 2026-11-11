@@ -177,7 +177,7 @@ def get_models(brand_id: Optional[int] = None, conn: Optional[sqlite3.Connection
         if brand_id is not None:
             cur.execute(
                 """
-                SELECT m.id, m.brand_id, m.name, m.year_from, m.year_to, b.name AS brand_name
+                SELECT m.id, m.brand_id, m.name, m.year_from, m.year_to, b.name AS brand_name, m.image_data
                 FROM car_models m
                 JOIN car_brands b ON m.brand_id = b.id
                 WHERE m.brand_id = ?
@@ -188,7 +188,7 @@ def get_models(brand_id: Optional[int] = None, conn: Optional[sqlite3.Connection
         else:
             cur.execute(
                 """
-                SELECT m.id, m.brand_id, m.name, m.year_from, m.year_to, b.name AS brand_name
+                SELECT m.id, m.brand_id, m.name, m.year_from, m.year_to, b.name AS brand_name, m.image_data
                 FROM car_models m
                 JOIN car_brands b ON m.brand_id = b.id
                 ORDER BY b.name ASC, m.name ASC
@@ -202,6 +202,7 @@ def get_models(brand_id: Optional[int] = None, conn: Optional[sqlite3.Connection
                 year_from=r["year_from"],
                 year_to=r["year_to"],
                 brand_name=r["brand_name"],
+                image_data=r["image_data"],
             )
             for r in cur.fetchall()
         ]
@@ -218,7 +219,7 @@ def get_model_by_id(model_id: int, conn: Optional[sqlite3.Connection] = None) ->
         cur = c.cursor()
         cur.execute(
             """
-            SELECT m.id, m.brand_id, m.name, m.year_from, m.year_to, b.name AS brand_name
+            SELECT m.id, m.brand_id, m.name, m.year_from, m.year_to, b.name AS brand_name, m.image_data
             FROM car_models m
             JOIN car_brands b ON m.brand_id = b.id
             WHERE m.id = ?
@@ -235,6 +236,7 @@ def get_model_by_id(model_id: int, conn: Optional[sqlite3.Connection] = None) ->
             year_from=r["year_from"],
             year_to=r["year_to"],
             brand_name=r["brand_name"],
+            image_data=r["image_data"],
         )
     finally:
         if should_close:
@@ -249,10 +251,10 @@ def create_model(model: CarModel, conn: Optional[sqlite3.Connection] = None) -> 
         cur = c.cursor()
         cur.execute(
             """
-            INSERT INTO car_models (brand_id, name, year_from, year_to)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO car_models (brand_id, name, year_from, year_to, image_data)
+            VALUES (?, ?, ?, ?, ?)
             """,
-            (model.brand_id, model.name.strip(), model.year_from, model.year_to),
+            (model.brand_id, model.name.strip(), model.year_from, model.year_to, model.image_data),
         )
         if should_close:
             c.commit()
@@ -271,10 +273,10 @@ def update_model(model: CarModel, conn: Optional[sqlite3.Connection] = None) -> 
         cur.execute(
             """
             UPDATE car_models
-            SET brand_id = ?, name = ?, year_from = ?, year_to = ?
+            SET brand_id = ?, name = ?, year_from = ?, year_to = ?, image_data = ?
             WHERE id = ?
             """,
-            (model.brand_id, model.name.strip(), model.year_from, model.year_to, model.id),
+            (model.brand_id, model.name.strip(), model.year_from, model.year_to, model.image_data, model.id),
         )
         if should_close:
             c.commit()

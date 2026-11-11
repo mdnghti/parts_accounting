@@ -57,7 +57,8 @@ def test_car_brand_and_model_crud(db_conn):
     b_id = create_brand(brand, conn=db_conn)
     assert b_id > 0
 
-    model = CarModel(id=None, brand_id=b_id, name="A4", year_from=2015, year_to=2020)
+    fake_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+    model = CarModel(id=None, brand_id=b_id, name="A4", year_from=2015, year_to=2020, image_data=fake_bytes)
     m_id = create_model(model, conn=db_conn)
     assert m_id > 0
 
@@ -65,10 +66,19 @@ def test_car_brand_and_model_crud(db_conn):
     assert fetched_m is not None
     assert fetched_m.brand_name == "Audi"
     assert fetched_m.name == "A4"
+    assert fetched_m.image_data == fake_bytes
     assert "Audi A4 (2015-2020)" in fetched_m.display_name
 
     models = get_models(brand_id=b_id, conn=db_conn)
     assert len(models) == 1
+    assert models[0].image_data == fake_bytes
+
+    # Update with new image
+    updated_bytes = b"new_photo_blob"
+    fetched_m.image_data = updated_bytes
+    assert update_model(fetched_m, conn=db_conn) is True
+    re_fetched = get_model_by_id(m_id, conn=db_conn)
+    assert re_fetched.image_data == updated_bytes
 
     # CASCADE видалення моделі при видаленні бренду
     delete_brand(b_id, conn=db_conn)

@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS car_models (
     name TEXT NOT NULL,
     year_from INTEGER,
     year_to INTEGER,
+    image_data BLOB,
     UNIQUE(brand_id, name)
 );
 

@@ -1,11 +1,13 @@
 from datetime import datetime
 from typing import Any, List, Optional
 from PySide6.QtCore import QDateTime, Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QDateTimeEdit,
     QDialog,
     QDoubleSpinBox,
+    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
@@ -288,8 +290,9 @@ class ModelDialog(QDialog):
     def __init__(self, parent=None, model: Optional[CarModel] = None):
         super().__init__(parent)
         self.model = model
+        self.image_data: Optional[bytes] = model.image_data if model else None
         self.setWindowTitle("Редагування моделі" if model else "Нова модель авто")
-        self.setFixedSize(380, 240)
+        self.setFixedSize(400, 390)
         self._init_ui()
 
     def _init_ui(self) -> None:
@@ -327,6 +330,24 @@ class ModelDialog(QDialog):
         form.addRow("Назва моделі:*", self.name_input)
         form.addRow("Рік випуску з:", self.year_from_input)
         form.addRow("Рік випуску по:", self.year_to_input)
+
+        # Прев'ю фото
+        self.img_preview = QLabel()
+        self.img_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.img_preview.setStyleSheet("border: 1px dashed #aaa; border-radius: 4px; background: #fafafa;")
+        self.img_preview.setFixedHeight(110)
+        self._update_img_preview()
+
+        img_btn_layout = QHBoxLayout()
+        self.choose_img_btn = QPushButton("📁 Обрати фото")
+        self.choose_img_btn.clicked.connect(self._choose_image)
+        self.clear_img_btn = QPushButton("❌ Видалити")
+        self.clear_img_btn.clicked.connect(self._clear_image)
+        img_btn_layout.addWidget(self.choose_img_btn)
+        img_btn_layout.addWidget(self.clear_img_btn)
+
+        form.addRow("Фото автомобіля:", self.img_preview)
+        form.addRow("", img_btn_layout)
         layout.addLayout(form)
 
         btn_layout = QHBoxLayout()
@@ -337,6 +358,34 @@ class ModelDialog(QDialog):
         btn_layout.addWidget(save_btn)
         btn_layout.addWidget(cancel_btn)
         layout.addLayout(btn_layout)
+
+    def _choose_image(self) -> None:
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Обрати фото автомобіля", "", "Зображення (*.png *.jpg *.jpeg *.bmp *.webp)"
+        )
+        if file_path:
+            with open(file_path, "rb") as f:
+                self.image_data = f.read()
+            self._update_img_preview()
+
+    def _clear_image(self) -> None:
+        self.image_data = None
+        self._update_img_preview()
+
+    def _update_img_preview(self) -> None:
+        if self.image_data:
+            pix = QPixmap()
+            if pix.loadFromData(self.image_data):
+                self.img_preview.setPixmap(
+                    pix.scaled(
+                        200, 100,
+                        Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation,
+                    )
+                )
+                return
+        self.img_preview.setPixmap(QPixmap())
+        self.img_preview.setText("Немає фото")
 
     def _save(self) -> None:
         name = self.name_input.text().strip()
@@ -354,6 +403,7 @@ class ModelDialog(QDialog):
             name=name,
             year_from=y_from,
             year_to=y_to,
+            image_data=self.image_data,
         )
         self.accept()
 

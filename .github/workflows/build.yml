@@ -34,7 +34,7 @@ jobs:
 
       - name: Build Windows Executable with PyInstaller
         run: |
-          pyinstaller --onedir --windowed --name PartsAccounting --add-data "db\schema.sql;db" --add-data "resources\fonts;resources\fonts" main.py
+          pyinstaller --onedir --windowed --name PartsAccounting --add-data "db\schema.sql;db" --add-data "resources\fonts;resources\fonts" --add-data "resources\car_images;resources\car_images" main.py
 
       - name: Publish Build Artifact
         uses: actions/upload-artifact@v4

@@ -18,6 +18,7 @@ class CarModel:
     year_from: Optional[int] = None
     year_to: Optional[int] = None
     brand_name: Optional[str] = None
+    image_data: Optional[bytes] = None
 
     @property
     def display_name(self) -> str:

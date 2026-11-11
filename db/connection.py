@@ -32,6 +32,12 @@ def get_connection(db_path: Path | str | None = None) -> sqlite3.Connection:
     conn = sqlite3.connect(str(target_path))
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    # ponytail: lightweight migration for image_data column on existing dbs
+    try:
+        conn.execute("ALTER TABLE car_models ADD COLUMN image_data BLOB;")
+        conn.commit()
+    except sqlite3.OperationalError:
+        pass
     # Реєстрація функції переведення в нижній регістр для повноцінного пошуку кирилицею
     conn.create_function("py_lower", 1, lambda s: s.lower() if s is not None else "")
     return conn
